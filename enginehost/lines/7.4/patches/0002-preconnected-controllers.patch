@@ -1,0 +1,54 @@
+diff --git a/renpy/display/controller.py b/renpy/display/controller.py
+index fe280afb0281c53b70bb312f64ce33eaf077f8b4..ef6046df304f969c4d56743db9ae2655240c356c 100644
+--- a/renpy/display/controller.py
++++ b/renpy/display/controller.py
+@@ -69,6 +69,18 @@
+     except:
+         renpy.display.log.exception()
+ 
++    try:
++        count = pygame_sdl2.controller.get_count()
++    except Exception:
++        renpy.display.log.exception()
++        return
++
++    for i in range(count):
++        try:
++            start(i)
++        except Exception:
++            renpy.display.log.exception()
++
+ 
+ # A map from controller index to controller object.
+ controllers = { }
+@@ -143,9 +155,12 @@
+     """
+ 
+     quit(index)
+-    controllers[index] = c = Controller(index)
+-
+-    renpy.exports.write_log("controller: %r %r %r" % (c.get_guid_string(), c.get_name(), c.is_controller()))
++    c = Controller(index)
++    supported = c.is_controller()
++    renpy.exports.write_log("controller: %r %r %r" % (c.get_guid_string(), c.get_name(), supported))
++
++    if not supported:
++        return
+ 
+     if renpy.game.preferences.pad_enabled != "all":
+         for prefix in renpy.config.controller_blocklist:
+@@ -153,7 +168,13 @@
+                 renpy.exports.write_log("Controller found in blocklist, not using.")
+                 return
+ 
+-    c.init()
++    try:
++        c.init()
++    except Exception:
++        renpy.display.log.exception()
++        return
++
++    controllers[index] = c
+ 
+     renpy.exports.restart_interaction()
+ 

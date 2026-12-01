@@ -1,0 +1,49 @@
+diff --git a/renpy/display/controller.py b/renpy/display/controller.py
+index 371a30356ec44bd9e02991f8d21621a1cb9e3631..c5756319d0027b917b64d0199cf240410ab60c3c 100644
+--- a/renpy/display/controller.py
++++ b/renpy/display/controller.py
+@@ -71,12 +71,16 @@
+     except:
+         renpy.display.log.exception()
+ 
+-    for i in range(pygame_sdl2.controller.get_count()):
+-
++    try:
++        count = pygame_sdl2.controller.get_count()
++    except Exception:
++        renpy.display.log.exception()
++        return
++
++    for i in range(count):
+         try:
+-            c = Controller(i)
+-            renpy.exports.write_log("controller: %r %r %r" % (c.get_guid_string(), c.get_name(), c.is_controller()))
+-        except:
++            start(i)
++        except Exception:
+             renpy.display.log.exception()
+ 
+ 
+@@ -146,8 +150,20 @@
+     """
+ 
+     quit(index)
+-    controllers[index] = c = Controller(index)
+-    c.init()
++    c = Controller(index)
++    supported = c.is_controller()
++    renpy.exports.write_log("controller: %r %r %r" % (c.get_guid_string(), c.get_name(), supported))
++
++    if not supported:
++        return
++
++    try:
++        c.init()
++    except Exception:
++        renpy.display.log.exception()
++        return
++
++    controllers[index] = c
+ 
+     renpy.exports.restart_interaction()
+ 
